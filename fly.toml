@@ -1,0 +1,27 @@
+# fly.toml app configuration file generated for sticker-express-customizer on 2025-10-26T11:00:36+13:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'sticker-express-customizer'
+primary_region = 'syd'
+
+[build]
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ['app']
+
+[[vm]]
+  memory = '2gb'
+  cpu_kind = 'shared'
+  cpus = 1
+
+[mounts]
+  source = "sticker_express_volume"
+  destination = "/public/uploads"
+

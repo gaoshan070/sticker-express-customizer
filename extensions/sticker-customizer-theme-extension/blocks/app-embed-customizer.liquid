@@ -1,0 +1,236 @@
+<div id="shopify-section-sections--customizer-drawer" class="shopify-section shopify-section-group-overlay-group">
+    <div id="customizer-drawer" class="modal customizer-drawer drawer drawer--lg show-close-cursoer container" role="dialog" aria-modal="true">      
+        <div class="image-editor app-container">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div class="logo">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10 0C4.48 0 0 4.48 0 10s4.48 10 10 10 10-4.48 10-10S15.52 0 10 0zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
+                        <path d="M10 4c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/>
+                    </svg>
+                    <span>Product Image Editor</span>
+                </div>
+                <div class="actions">                    
+                    <button class="btn btn-secondary" id="closeBtn">Close</button>
+                    <button class="btn btn-primary" id="saveBtn">Save</button>
+                    <button class="btn btn-primary" id="savePdfBtn">Save</button>
+                    <div class="upload-progress" id="uploadProgress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-text" id="progressText">Preparing upload...</div>
+                    </div>
+                    <form id="cartForm" action="{{ routes.cart_add_url }}" method="post" data-cart-submit>         
+                        <input type="hidden" name="form_type" value="product" />                   
+                        <input type="hidden" id="productVariantId" name="id" value="{{ product.selected_or_first_available_variant.id }}" class="product-variant-id" />
+                        <input type="hidden" value="" name="properties[_custom-images]" id="custom-images" data-custom-attribute="custom-images" />
+                        <input type="hidden" value="" name="properties[_custom-pdf]" id="custom-pdf" data-custom-attribute="custom-pdf" />
+                        <input type="hidden" value="" name="properties[Message]" id="customer-message" data-custom-attribute="customer-message" />
+                        <button class="btn btn-primary" type="button" id="addCartBtn" data-cart-add="{{ variant.id }}">Add to Cart →</button>
+                    </form>
+                </div>
+            </div>
+            <div class="instructions-panel">
+                <div class="instructions-header">
+                    <h2 class="instructions-title">Instructions</h2>                
+                </div>
+                
+                <div class="instructions-section">
+                    <h3 class="section-title">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                            <path d="M8 0C3.58 0 0 3.58 0 8s3.58 8 8 8 8-3.58 8-8S12.42 0 8 0zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
+                            <path d="M9 4H7v2h2V4zm0 4H7v6h2V8z"/>
+                        </svg>
+                        Dieline (-)
+
+                    </h3>
+                    <ol class="instructions-list">
+                        <li>This is the cut line that separates your label from the liner.</li>
+                    </ol>
+                </div>                        
+                
+                <div class="instructions-section">
+                    <h3 class="section-title">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                            <path d="M8 0C3.58 0 0 3.58 0 8s3.58 8 8 8 8-3.58 8-8S12.42 0 8 0zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
+                            <path d="M10.5 5.5L7 9l-1.5-1.5L4 9l3 3 5-5-1.5-1.5z"/>
+                        </svg>
+                        Bleed Area (- - -) 
+
+                    </h3>
+                    <ul class="instructions-list">
+                        <li>Anything in this space acts as a buffer to prevent unprinted edges.</li>
+                        <li>Extending your design to the dotted line is recommended if you have a background color or pattern.</li>                    
+                    </ul>
+                </div>                  
+            </div>
+            <!-- Main Content -->
+            <div id="imageEditorContent" class="main-content">            
+                <div class="layout">
+                    <!-- Left Main Editing Area -->
+                    <div class="layout-main">
+                        <div class="editor-card">
+                            <div class="image-list" id="imageList">
+                                <!-- Image thumbnails will be dynamically generated here -->
+                            </div>
+                        
+                            <div class="editor-container">
+                                <canvas id="sourceCanvas"></canvas>
+                            </div>
+                            <div class="image-details-bar">
+                                <div class="detail-item">
+                                    <span class="detail-label">Image Name</span>
+                                    <span id="detailName" class="detail-placeholder">No image selected</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Original Dimensions</span>
+                                    <span id="detailDimensions" class="detail-placeholder">-</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">File Size</span>
+                                    <span id="detailSize" class="detail-placeholder">-</span>
+                                </div>
+                                <div class="detail-group">
+                                    <span class="detail-label">Current Scale</span>
+                                    <span id="detailScale" class="detail-value">100%</span>
+                                </div> 
+                            </div>
+                        </div>                
+                        
+                    </div>
+
+                    <!-- Right Sidebar -->
+                    <div class="layout-sidebar">                        
+                        <div class="editor-card" style="display: none;">
+                            <div class="card-header">
+                                <h2 class="card-title">Preview</h2>                            
+                            </div>
+                            
+                            <div class="preview-container">
+                                <div id="resultImage">Cropped image will appear here</div>
+                            </div>
+                        </div>                    
+                        <div class="editor-card">
+                            <div class="card-header">
+                                <h2 class="card-title">Previews</h2>                            
+                            </div>
+                            
+                            <div class="preview-grid" id="allPreviews">
+                                <!-- All image previews will be dynamically generated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="imageEditorToolBar" class="fixed-toolbar">
+                <div class="fixed-toolbar-content">
+                <div class="fixed-toolbar-row">                   
+                    
+                    <div class="fixed-toolbar-section">
+                        <div class="control-group">
+                            <label class="control-label" for="scaleSlider">Image Scale: <span id="scaleValue">100%</span></label>
+                            <div class="slider-container">
+                                <button class="btn btn-secondary btn-small" id="scaleDecreaseBtn">-</button>
+                                <input type="range" id="scaleSlider" class="slider" min="10" max="300" value="100">
+                                <button class="btn btn-secondary btn-small" id="scaleIncreaseBtn">+</button>
+                                <span class="slider-value" id="scalePercent">100%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="fixed-toolbar-section">
+                        <div class="control-group">
+                            <label class="control-label" for="templateSizeSlider">Template Size: <span id="templateSizeValue">100%</span></label>
+                            <div class="slider-container">
+                                <button class="btn btn-secondary btn-small" id="templateSizeDecreaseBtn">-</button>
+                                <input type="range" id="templateSizeSlider" class="slider" min="50" max="150" value="100">
+                                <button class="btn btn-secondary btn-small" id="templateSizeIncreaseBtn">+</button>
+                                <span class="slider-value" id="templateSizePercent">100%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fixed-toolbar-section">
+                        <div class="control-group">
+                            <button class="btn btn-secondary" id="resetBtn">Reset</button>
+                            <button class="btn btn-primary" id="cropBtn">Crop</button>
+                            <button class="btn btn-secondary" id="uploadBtn">Upload</button>
+                            <input type="file" id="imageInput" accept="image/jpeg, image/png" multiple style="display: none;">
+                        </div>                       
+                    </div>
+                </div>
+                </div>
+            </div>
+            <div id="pdfEditor" class="main-content">
+                <div class="upload-section">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📄</div>
+                        <p class="upload-text">Drag the pdf here or</p>
+                        <button class="browse-btn" id="browseBtn">select file</button>
+                        <input type="file" id="pefFileInput" accept=".pdf">
+                    </div>
+                    
+                    <div class="file-info" id="fileInfo">
+                        <h3>File Info</h3>
+                        <div class="file-details">
+                            <div class="file-detail">
+                                <span>File Name:</span>
+                                <span id="fileName">-</span>
+                            </div>
+                            <div class="file-detail">
+                                <span>File Size:</span>
+                                <span id="fileSize">-</span>
+                            </div>
+                            <div class="file-detail">
+                                <span>File Type:</span>
+                                <span id="fileType">-</span>
+                            </div>
+                            <div class="file-detail">
+                                <span>Upload Time:</span>
+                                <span id="uploadTime">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary" id="resetPdfBtn">Reset</button>
+                    </div>
+                </div>
+            
+               <div class="message-section">
+                    <div class="message-container">
+                        <div class="message-header">
+                            <h3>Message</h3>
+                        </div>
+                        <div class="message-content">
+                            <textarea class="message-input" id="messageInput" placeholder="Please leave your message..."></textarea>
+                            <div class="message-footer">
+                                <div class="char-count">
+                                    <span id="charCount">0</span>/100 Characters
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                                       
+                </div>
+            </div> 
+            
+        </div>
+    </div> 
+                
+</div>
+<link rel="stylesheet" href="{{ 'image-editor.css' | asset_url }}" media="print" fetchpriority="low" onload="this.media='all'">
+<link rel="stylesheet" href="{{ 'pdf-editor.css' | asset_url }}" media="print" fetchpriority="low" onload="this.media='all'">
+<script src="{{ 'image-editor.js' | asset_url }}" defer></script>
+<script src="{{ 'pdf-editor.js' | asset_url }}" defer></script>
+{% schema %}
+{
+  "name": "Embed Customizer",
+  "target": "body",
+  "stylesheet": "customizer.css",
+  "javascript": "editor-common.js",
+  "templates": ["product"],
+  "settings": []
+}
+{% endschema %}

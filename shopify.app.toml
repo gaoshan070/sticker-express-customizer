@@ -1,0 +1,40 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "6fdd87c4a51c7c1e9f513e63b9c99450"
+name = "sticker-express-customizer"
+application_url = "https://sticker-express-customizer.fly.dev"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2025-10"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  [[webhooks.subscriptions]]
+  topics = [ "orders/create" ]
+  uri = "/api/webhooks"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "write_products,read_script_tags,write_script_tags,read_products,write_cart_transforms,read_orders"
+
+[auth]
+redirect_urls = [
+  "https://sticker-express-customizer.fly.dev/auth/callback",
+  "https://sticker-express-customizer.fly.dev/auth/shopify/callback",
+  "https://sticker-express-customizer.fly.dev/api/auth/callback"
+]
+
+[app_proxy]
+url = "https://sticker-express-customizer.fly.dev"
+subpath = "api"
+prefix = "apps"

@@ -1,0 +1,16 @@
+#main {
+    background-color: #FFF;
+    border: 1px solid #000;
+}
+image-uploader #upload_modal {
+    visibility: hidden;
+}
+
+#openModalUBtn {
+    display: none;
+}
+
+#openModalCBtn {
+    display: none;
+}
+

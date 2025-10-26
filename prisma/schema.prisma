@@ -1,0 +1,65 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+//datasource db {
+//  provider = "sqlite"
+//  url      = "file:dev.sqlite"
+//}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  session_id    String @id @default(auto()) @map("_id") @db.ObjectId
+  id            String @unique
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+}
+
+model CustomImage {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  shop          String
+  cookieId      String
+  productId     String  
+  variantId     String?  
+  images        String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Order {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  shop          String
+  orderId       String
+  images        String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Settings {
+  id                  String    @id @default(auto()) @map("_id") @db.ObjectId
+  shop                String
+  productId           String  
+  productVariantId    String  
+  imageNum            Int      @default(1)
+  template            String?
+  createdAt           DateTime @default(now())
+}

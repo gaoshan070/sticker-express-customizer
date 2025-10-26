@@ -1,0 +1,16 @@
+<script src="{{ 'image-uploader.js' | asset_url }}" defer></script>
+<image-uploader>  
+  <input type="hidden" id="product-info" data-product-id="{{ product.id }}"/>
+  <button id="openModalUBtn" class="product-form__submit button button--full-width button--primary btn">Upload Design</button>
+  <button id="openModalBtn" class="product-form__submit button button--full-width button--primary btn">Custom Design</button>
+</image-uploader> 
+{% schema %}
+{
+    "name": "Image Uploader",
+    "target": "section",
+    "stylesheet": "image-uploader.css",
+    "javascript": "jquery.min.js",
+    "templates": ["product"],
+    "settings": []
+}
+{% endschema %}
