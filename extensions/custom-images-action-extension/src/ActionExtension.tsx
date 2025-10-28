@@ -43,7 +43,7 @@ function App() {
           if (customAttributes.length > 0) {
             for (let j=0;j<customAttributes.length;j++) {
               let attribute = customAttributes[j];              
-              if (attribute.key === "custom-images") {                                
+              if (attribute.key.includes('custom-images')) {                                
                 let valueArg = attribute.value.split(",");
                 setCustomImages([...customImages, ...valueArg]);
               }

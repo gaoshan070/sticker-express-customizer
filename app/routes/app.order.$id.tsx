@@ -89,12 +89,21 @@ export default function Order() {
                                 </Text>                                                            
                             </InlineStack>
                             <InlineStack gap="500" align="space-between" blockAlign="start">
-                                <Text as="span" variant="headingMd" fontWeight="semibold">Custom Images</Text>
+                                <Text as="span" variant="headingMd" fontWeight="semibold">Custom Files</Text>
                                 <Divider />
                                 <InlineStack gap="100" align="space-between" blockAlign="start">
-                                {customImgArg.map((image, index) => (            
-                                    <Image width={`300px`} key={index} source={`/uploads/${image}`} />            
-                                ))} 
+                                {customImgArg.map((image, index) => {
+                                    const fileExtension = image.split('.').pop()?.toLowerCase();
+                                    const isPDF = fileExtension === 'pdf';                                    
+                                    if (isPDF) {
+                                        return <a key={index} href={`/uploads/${image}`} target="_blank" rel="noopener noreferrer">
+                                            View PDF {index + 1}
+                                        </a>
+                                        
+                                    } else  {
+                                        return <Image width={`300px`} key={index} source={`/uploads/${image}`} /> 
+                                    }  
+                                })}                                                                                                                                                                                                
                                 </InlineStack>                      
                             </InlineStack>
                         </BlockStack>

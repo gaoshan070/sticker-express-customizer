@@ -10,7 +10,7 @@ uid = "1a29ff67-cb0e-3058-f158-d09df8dc4894c38592ff"
 # Only 1 target can be specified for each Admin action extension
 [[extensions.targeting]]
 module = "./src/ActionExtension.tsx"
-target = "admin.product-details.action.render"
+target = "admin.order-details.action.render"
 
 
 # Valid extension targets:

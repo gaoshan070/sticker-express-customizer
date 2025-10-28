@@ -23,5 +23,5 @@ primary_region = 'syd'
 
 [mounts]
   source = "sticker_express_volume"
-  destination = "/public/uploads"
+  destination = "/app/public/uploads"
 
