@@ -30,6 +30,7 @@ import {
   } from "@shopify/polaris";
 import { ImageIcon } from "@shopify/polaris-icons";
 import { getSettingById, createSetting, updateSetting, getAll } from "../utils/settings.server";
+import { truncateSync } from "node:fs";
 
 export const loader = async ({request, params}) => {
     const { admin, session } = await authenticate.admin(request); 
@@ -63,8 +64,8 @@ export const action = async ({ request, params }) => {
     }              
     const setting = 
         params.id === "new"
-            ? await createSetting(data.shop, data.productId, data.productVariantId, Number(data.imageNum), data.template)
-            : await updateSetting(params.id, data.shop, data.productId, data.productVariantId, Number(data.imageNum), data.template);
+            ? await createSetting(data.shop, data.productId, '0', Number(data.imageNum), data.template)
+            : await updateSetting(params.id, data.shop, data.productId, '0', Number(data.imageNum), data.template);
 
     return redirect(`/app/settings`);
 }
@@ -100,27 +101,27 @@ export default function Setting() {
             select: 1, //only 1 item can be selected
           },
           filter: {
-            variants: false,                         
+            variants: true,                         
           },
         });
                     
         if (products) {
           const { images, id, variants, title, handle } = products[0];
-          setValue(variants[0].id);
-          variants.forEach((variant) => {
+        //   setValue(variants[0].id);
+        //   variants.forEach((variant) => {
 
-            let variantOption = {
-                value: variant.id,
-                label: variant.displayName
-            }
-            variantOptions.push(variantOption);
-          });             
+        //     let variantOption = {
+        //         value: variant.id,
+        //         label: variant.displayName
+        //     }
+        //     variantOptions.push(variantOption);
+        //   });             
           setFormState({
             ...formState,
             productId: id,
-            productVariantId: value,
-            productVariantTitle: variants[0].title,
-            productVariants: variants,
+            // productVariantId: value,
+            // productVariantTitle: variants[0].title,
+            // productVariants: variants,
             productTitle: title,
             productHandle: handle,
             productAlt: images[0]?.altText,
@@ -194,21 +195,7 @@ export default function Setting() {
                             <Bleed marginInlineStart="200" marginInlineEnd="200">
                                 <Divider />
                             </Bleed>
-                            ): null}
-                            {formState.productId ? (                                
-                                <InlineStack gap="500" align="space-between" blockAlign="start">                                    
-                                    <Select                                        
-                                        label="Product Variant"                                                                        
-                                        value={value}
-                                        onChange={setValue} 
-                                        options={variantOptions}  
-                                        readOnly={`${setting.id ? 'true' : 'false'}`}
-                                        />                              
-                                </InlineStack> 
-                            ): null}
-                            <Bleed marginInlineStart="200" marginInlineEnd="200">
-                                <Divider />
-                            </Bleed>       
+                            ): null}                            
                             <InlineStack gap="500" align="space-between" blockAlign="start">
                                 <TextField
                                     label="No. of Custom Images"

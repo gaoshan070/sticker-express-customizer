@@ -52,7 +52,7 @@ const SettingTable = ( { settings }) => {
         headings={[
             { title: "Thumbnail"},
             { title: "Product" },
-            { title: "Variant" },
+            // { title: "Variant" },
             { title: "Image Number"},
             { title: "Date created" },
             { title: "Action" },            
@@ -81,9 +81,9 @@ const SettingTableRow = ({ setting }) => {
         <IndexTable.Cell>
           {setting.productTitle}
         </IndexTable.Cell>   
-        <IndexTable.Cell>
+        {/* <IndexTable.Cell>
           {setting.productVariantName}
-        </IndexTable.Cell>           
+        </IndexTable.Cell>            */}
         <IndexTable.Cell>
           {setting.imageNum}
         </IndexTable.Cell> 

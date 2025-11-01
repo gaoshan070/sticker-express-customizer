@@ -4,7 +4,53 @@ import  prisma from '../db.server';
 export async function getProductSettingByFront(shop, productId, productVariantId) {    
   console.log("product id is " + productId + ", variant id is " + productVariantId)
   log("product id is " + productId + ", variant id is " + productVariantId)
-  if (productVariantId === null || productVariantId === '') {    
+  // if (productVariantId === null || productVariantId === '') {    
+  //   const setting = await prisma.settings.findFirst({
+  //     where: {
+  //         shop: shop,
+  //         productId: productId            
+  //     }
+  //   });
+  //   return setting; 
+  // } else {
+  //   const setting = await prisma.settings.findFirst({
+  //     where: {
+  //         shop: shop,
+  //         productId: productId, 
+  //         productVariantId: productVariantId            
+  //     }
+  //   });
+  //   return setting;
+  // }
+  const setting = await prisma.settings.findFirst({
+    where: {
+        shop: shop,
+        productId: productId            
+    }
+  });
+  return setting; 
+  
+}
+
+export async function getProductSetting(shop, productId, productVariantId, graphql) {    
+    // if (productVariantId === null || productVariantId === '') {
+    //   const setting = await prisma.settings.findFirst({
+    //     where: {
+    //         shop: shop,
+    //         productId: productId            
+    //     }
+    //   });
+    //   return setting; 
+    // } else {
+    //   const setting = await prisma.settings.findFirst({
+    //     where: {
+    //         shop: shop,
+    //         productId: productId, 
+    //         productVariantId: productVariantId            
+    //     }
+    //   });
+    //   return supplementVariantSetting(setting, graphql);
+    // }
     const setting = await prisma.settings.findFirst({
       where: {
           shop: shop,
@@ -12,38 +58,6 @@ export async function getProductSettingByFront(shop, productId, productVariantId
       }
     });
     return setting; 
-  } else {
-    const setting = await prisma.settings.findFirst({
-      where: {
-          shop: shop,
-          productId: productId, 
-          productVariantId: productVariantId            
-      }
-    });
-    return setting;
-  }
-  
-}
-
-export async function getProductSetting(shop, productId, productVariantId, graphql) {    
-    if (productVariantId === null || productVariantId === '') {
-      const setting = await prisma.settings.findFirst({
-        where: {
-            shop: shop,
-            productId: productId            
-        }
-      });
-      return setting; 
-    } else {
-      const setting = await prisma.settings.findFirst({
-        where: {
-            shop: shop,
-            productId: productId, 
-            productVariantId: productVariantId            
-        }
-      });
-      return supplementVariantSetting(setting, graphql);
-    }
     
 }
 
@@ -86,7 +100,8 @@ export async function getAll(shop, graphql,page=0, pageSize=1) {
    return Promise.all(
     settings.map( async (setting) => {
       let newSetting = await supplementSetting(setting, graphql);
-      return await supplementVariantSetting(newSetting, graphql);
+      // return await supplementVariantSetting(newSetting, graphql);
+      return newSetting;
     })
    );
 }
@@ -103,7 +118,8 @@ export async function getSettingById(id, graphql) {
         where: {id : id}
     });
     let newSetting = await supplementSetting(setting, graphql);
-    return supplementVariantSetting(newSetting, graphql);    
+    // return supplementVariantSetting(newSetting, graphql);  
+    return newSetting;  
 }
 
 async function supplementSetting(setting, graphql) {        
