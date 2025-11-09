@@ -23,12 +23,12 @@ export async function getProductSettingByFront(shop, productId, productVariantId
   //   return setting;
   // }
   const setting = await prisma.settings.findFirst({
-    where: {
-        shop: shop,
-        productId: productId            
-    }
-  });
-  return setting; 
+      where: {
+          shop: shop,
+          productId: productId            
+      }
+    });
+    return setting; 
   
 }
 
@@ -49,20 +49,21 @@ export async function getProductSetting(shop, productId, productVariantId, graph
     //         productVariantId: productVariantId            
     //     }
     //   });
-    //   return supplementVariantSetting(setting, graphql);
+    //   // return supplementVariantSetting(setting, graphql);
+    //   return setting;
     // }
     const setting = await prisma.settings.findFirst({
-      where: {
-          shop: shop,
-          productId: productId            
-      }
-    });
-    return setting; 
+        where: {
+            shop: shop,
+            productId: productId            
+        }
+      });
+      return setting; 
     
 }
 
 export const createSetting = async (shop: string, productId: string, 
-                        productVariantId: string,imageNum: number, template: string) => {
+                        productVariantId: string,imageNum: number, template: string, designType:number) => {  
   await prisma.settings.create({
     data: {      
       shop,
@@ -70,12 +71,15 @@ export const createSetting = async (shop: string, productId: string,
       productVariantId,      
       imageNum,
       template,  
+      designType,
     },
   })
 }
 
 export const updateSetting = async (id:string, shop: string, productId: string, 
-  productVariantId: string, imageNum: number, template: string) => {
+  productVariantId: string, imageNum: number, template: string, designType:number) => {
+  console.log("updating setting id:", id);
+  console.log("updating type :", designType);
   await prisma.settings.update({
     where: {id: id },
     data: {      
@@ -83,7 +87,8 @@ export const updateSetting = async (id:string, shop: string, productId: string,
       productId,
       productVariantId,
       imageNum,
-      template   
+      template,
+      designType,
     }    
   })
 }
@@ -118,8 +123,8 @@ export async function getSettingById(id, graphql) {
         where: {id : id}
     });
     let newSetting = await supplementSetting(setting, graphql);
-    // return supplementVariantSetting(newSetting, graphql);  
-    return newSetting;  
+    return newSetting;
+    // return supplementVariantSetting(newSetting, graphql);    
 }
 
 async function supplementSetting(setting, graphql) {        

@@ -17,15 +17,24 @@ $.ajax({
     processData: false, 
     contentType: false,
     success: function(data) {        
-        if (data.code == 200 && data.setting !== null) {           
-            $('#openModalBtn').show();
-            $('#openModalUBtn').show();                           
-        } else {
-            if (buyForms.length > 0) {
-                for(let i=0; i < buyForms.length; i++) {
-                    buyForms[i].style.display = "block";
-                }
-            }            
+        if (data.code == 200 && data.setting !== null) {
+            let designType = data.setting.designType;
+            console.log("designType", designType);
+            switch(designType) {
+                case 1:               
+                    $('#openModalBtn').show();
+                    $('#openModalUBtn').show();
+                    break;  
+                case 2:
+                    $('#openModalBtn').show();
+                    break;
+                case 3:
+                    $('#openModalUBtn').show();
+                    break;
+                default:
+                    break;
+            }
+
         }
     },
     error: function(request, status, error) {

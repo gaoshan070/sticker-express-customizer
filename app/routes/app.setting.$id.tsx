@@ -40,6 +40,7 @@ export const loader = async ({request, params}) => {
         console.log("creating a new setting form....");
         return json({            
             imageNum: Number(1),
+            designType: Number(1),
         })
     }
     const setting = await getSettingById(params.id, admin.graphql);
@@ -64,8 +65,8 @@ export const action = async ({ request, params }) => {
     }              
     const setting = 
         params.id === "new"
-            ? await createSetting(data.shop, data.productId, '0', Number(data.imageNum), data.template)
-            : await updateSetting(params.id, data.shop, data.productId, '0', Number(data.imageNum), data.template);
+            ? await createSetting(data.shop, data.productId, '0', Number(data.imageNum), data.template, Number(data.designType))
+            : await updateSetting(params.id, data.shop, data.productId, '0', Number(data.imageNum), data.template, Number(data.designType));
 
     return redirect(`/app/settings`);
 }
@@ -78,10 +79,10 @@ export default function Setting() {
     const [value, setValue] = useState(setting.productVariantId);
     const [variantOptions, setVariantOptions] = useState([]);
     const [cleanFormState, setCleanFormState] = useState(setting);
-    if( setting.id) {
-        let existingVariant = { value: setting.productVariantId, label: setting.productVariantName};
-        variantOptions.push(existingVariant);
-    }
+    // if( setting.id) {
+    //     let existingVariant = { value: setting.productVariantId, label: setting.productVariantName};
+    //     variantOptions.push(existingVariant);
+    // }
     console.log("initial value", value);
     console.log("initial variant options", variantOptions);
     const isDirty = JSON.stringify(formState) != JSON.stringify(cleanFormState);
@@ -136,7 +137,8 @@ export default function Setting() {
             productId: formState.productId || "",
             productVariantId: value || "",                       
             imageNum: Number(formState.imageNum) || Number(1), 
-            template: formState.template,           
+            template: formState.template,   
+            designType: Number(formState.designType) || Number(1),        
         };
         setCleanFormState({ ...formState });
         submit(data, { method: "post" });
@@ -227,6 +229,25 @@ export default function Setting() {
                                     })
                                     }
                                     error={errors.template}
+                                />                               
+                            </InlineStack>
+
+                             <InlineStack gap="500" align="space-between" blockAlign="start">
+                                <ChoiceList
+                                    title="Custom design type"
+                                    choices={[
+                                    { label: "All", value: "1" },
+                                    { label: "Custom Design", value: "2" },
+                                    { label: "Upload Design",value: "3"},
+                                    ]}
+                                    selected={[formState.designType ? String(formState.designType) : "1"]}
+                                    onChange={(designType) =>
+                                    setFormState({
+                                        ...formState,
+                                        designType: designType[0],
+                                    })
+                                    }
+                                    error={errors.designType}
                                 />                               
                             </InlineStack>
                         </BlockStack>

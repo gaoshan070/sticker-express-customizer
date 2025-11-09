@@ -61,5 +61,6 @@ model Settings {
   productVariantId    String  
   imageNum            Int      @default(1)
   template            String?
+  designType          Int      @default(1)
   createdAt           DateTime @default(now())
 }
