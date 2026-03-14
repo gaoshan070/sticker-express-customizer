@@ -26,7 +26,7 @@
                         <input type="hidden" value="" name="properties[_custom-images]" id="custom-images" data-custom-attribute="custom-images" />
                         <input type="hidden" value="" name="properties[_custom-pdf]" id="custom-pdf" data-custom-attribute="custom-pdf" />
                         <input type="hidden" value="" name="properties[Message]" id="customer-message" data-custom-attribute="customer-message" />
-                        <button class="btn btn-primary" type="button" id="addCartBtn" data-cart-add="{{ variant.id }}">Add to Cart →</button>
+                        <button class="btn btn-primary" type="button" id="addCartBtn" data-cart-add="{{ product.selected_or_first_available_variant.id }}">Add to Cart →</button>
                     </form>
                 </div>
             </div>
