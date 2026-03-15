@@ -852,6 +852,13 @@ document.addEventListener('DOMContentLoaded', function() {
       modal.style.opacity = 1;
       pdfEditor.style.display = 'block';
       savePdfBtn.style.display = "block";
+      
+      const urlParams = new URLSearchParams(window.location.search);
+      const variant = urlParams.get('variant');
+      if (variant != null && variant !== '') {
+        // store plain variant id in the hidden input (matching existing code)
+        $("#productVariantId").val(variant);
+      }
     });
 
     openModalButton.addEventListener('click', function () {
