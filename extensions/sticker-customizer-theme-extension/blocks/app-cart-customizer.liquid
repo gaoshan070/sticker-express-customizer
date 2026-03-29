@@ -1,0 +1,13 @@
+<script>
+  window.CustomCartData = {{ cart | json }};
+</script>
+<script src="{{ 'cart-items.js' | asset_url }}" defer></script>
+{% schema %}
+{
+  "name": "Cart Customizer Items",
+  "target": "section",
+  "stylesheet": "cart-items.css",
+  "javascript": "jquery.min.js",
+  "settings": []
+}
+{% endschema %}
