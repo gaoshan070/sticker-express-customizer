@@ -833,7 +833,19 @@ document.addEventListener('DOMContentLoaded', function() {
         imageEditorContent.style.display = 'none';   
         pdfEditor.style.display = 'none';  
         saveBtn.style.display = "none";
-        savePdfBtn.style.display = "none";        
+        savePdfBtn.style.display = "none"; 
+        document.querySelectorAll('.image-instruction').forEach(el => {
+            el.style.display = 'none';
+            el.style.visibility = 'hidden';
+            el.style.opacity = '0';
+            el.setAttribute('hidden', 'true');
+        });
+        document.querySelectorAll('.pdf-instruction').forEach(el => {
+            el.style.display = 'none';
+            el.style.visibility = 'hidden';
+            el.style.opacity = '0';
+            el.setAttribute('hidden', 'true');
+        });
     }
     // Close button event
     closeBtn.addEventListener('click', function() {        
@@ -847,7 +859,13 @@ document.addEventListener('DOMContentLoaded', function() {
     const imageEditorContent = document.getElementById('imageEditorContent');
     const pdfEditor = document.getElementById('pdfEditor');    
 
-    openModalUButton.addEventListener('click', function () {          
+    openModalUButton.addEventListener('click', function () {    
+      document.querySelectorAll('.pdf-instruction').forEach(el => {
+            el.style.display = 'block';
+            el.style.visibility = 'visible';
+            el.style.opacity = '1';
+            el.removeAttribute('hidden');
+      });      
       modal.style.visibility = 'visible';
       modal.style.opacity = 1;
       pdfEditor.style.display = 'block';
@@ -863,6 +881,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
     openModalButton.addEventListener('click', function () {
         console.log("open custom design modal event");
+        document.querySelectorAll('.image-instruction').forEach(el => {
+            el.style.display = 'block';
+            el.style.visibility = 'visible';
+            el.style.opacity = '1';
+            el.removeAttribute('hidden');
+        });
         saveBtn.style.display = "block";
         const shopifyProductVariantPrefix = "gid://shopify/ProductVariant/";
         let productVariantId = shopifyProductVariantPrefix + $("#productVariantId").val();

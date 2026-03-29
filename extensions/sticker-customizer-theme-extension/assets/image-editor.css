@@ -5,6 +5,14 @@
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     --toolbar-height: 100px;
 }
+.image-instruction {
+    display: none;
+}
+
+.pdf-instruction {
+    display: none;
+}
+
 .image-editor .app-container {
     display: flex;
     min-height: 100vh;
