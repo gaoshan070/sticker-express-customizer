@@ -20,10 +20,9 @@ export async function countOrders(shop) {
   return count;
 }
 
-export async function getOrderById(id) {
-    const order = await prisma.order.findUnique({
-        where: {id : id}
-    });
+export async function getOrderById(id, shop) {
+    const order = await prisma.order.findFirst({ where: { id, shop } });
+    if (!order) throw new Response("Not found", { status: 404 });
     return order;
 }
 

@@ -1,4 +1,9 @@
-import { json, redirect } from "@remix-run/node";
+import {
+    json, redirect, type ActionFunctionArgs, type LoaderFunctionArgs,
+    unstable_createMemoryUploadHandler as memoryUploadHandler,
+    unstable_parseMultipartFormData as parseMultipart,
+} from "@remix-run/node";
+import type { Prisma } from "@prisma/client";
 // import invariant from "tiny-invariant";
 import { 
     useActionData, 
@@ -20,72 +25,117 @@ import {
     InlineStack,
     InlineError,
     Layout,
+    Link,
     Page,
     Text,
     TextField,
     Thumbnail,
     BlockStack,
     PageActions,
-    Select,
   } from "@shopify/polaris";
 import { ImageIcon } from "@shopify/polaris-icons";
-import { getSettingById, createSetting, updateSetting, getAll } from "../utils/settings.server";
-import { truncateSync } from "node:fs";
+import { maxImages } from "../utils/artwork-limits.json";
+import { getSettingById } from "../utils/settings.server";
 
-export const loader = async ({request, params}) => {
+type SettingForm = {
+    id?: string; productId?: string; productTitle?: string; productAlt?: string | null; productImage?: string | null;
+    imageNum: number | string; designType: number | string; template?: string | null; designFileName?: string | null;
+};
+
+export const loader = async ({request, params}: LoaderFunctionArgs) => {
     const { admin, session } = await authenticate.admin(request); 
     // const allSettings = await getAll(session.shop, admin.graphql);    
     
     if (params.id === "new") {
         console.log("creating a new setting form....");
-        return json({            
+        return json<SettingForm>({
             imageNum: Number(1),
             designType: Number(1),
         })
     }
-    const setting = await getSettingById(params.id, admin.graphql);
-    return json(setting);
+    const setting = await getSettingById(params.id, session.shop, admin.graphql);
+    return json<SettingForm>(setting);
 }
 
-export const action = async ({ request, params }) => {
+const pdfLimit = 10 * 1024 * 1024;
+const pdfError = "Choose a PDF file of 10 MiB or less.";
+const fieldError = (field: string, message: string, existingId?: string) =>
+    json({ errors: { [field]: message }, existingId }, { status: existingId ? 409 : 400 });
+
+async function readSettingForm(request: Request) {
+    if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return request.formData();
+    const fields = new Set(["action", "productId", "imageNum", "template", "designType", "designFile"]);
+    const readFile = memoryUploadHandler({ maxPartSize: pdfLimit });
+    const readText = memoryUploadHandler({ maxPartSize: 1024 });
+    return parseMultipart(request, async part => {
+        if (!fields.delete(part.name)) return;
+        if (part.name === "designFile") return part.filename ? readFile(part) : undefined;
+        if (!part.filename) return readText(part);
+    });
+}
+
+export const action = async ({ request, params }: ActionFunctionArgs) => {
     const { session } = await authenticate.admin(request);
     const { shop } = session;
-
-    console.log("run setting action...");
-
-    const data = {
-        ...Object.fromEntries(await request.formData()),
-        shop,
+    const id = params.id;
+    if (!id || (id !== "new" && !/^[a-f\d]{24}$/i.test(id))) throw new Response("Not found", { status: 404 });
+    let form: FormData;
+    try {
+        form = await readSettingForm(request);
+    } catch {
+        return fieldError("designFile", pdfError);
     }
-
-    if (data.action === "delete") {
-        //delete the record in settings table
-        await prisma.settings.delete({ where : {id: params.id}});
+    if (form.get("action") === "delete" && id !== "new") {
+        await prisma.settings.deleteMany({ where: { id, shop } });
         return redirect("/app");
-    }              
-    const setting = 
-        params.id === "new"
-            ? await createSetting(data.shop, data.productId, '0', Number(data.imageNum), data.template, Number(data.designType))
-            : await updateSetting(params.id, data.shop, data.productId, '0', Number(data.imageNum), data.template, Number(data.designType));
+    }
+    const productId = String(form.get("productId") ?? "");
+    const designType = Number(form.get("designType"));
+    if (!/^gid:\/\/shopify\/Product\/\d+$/.test(productId)) return fieldError("productId", "Select a product.");
+    if (![1, 2, 3, 4].includes(designType)) return fieldError("designType", "Choose a design type.");
+    const downloadOnly = designType === 4;
+    const template = downloadOnly ? null : String(form.get("template") ?? "");
+    if (template !== null && !["circle", "heart", "square", "rectangle"].includes(template)) {
+        return fieldError("template", "Choose a template");
+    }
+    const imageNum = downloadOnly ? 1 : Number(form.get("imageNum"));
+    if (!Number.isSafeInteger(imageNum) || imageNum < 1 || imageNum > maxImages) return fieldError("imageNum", `Enter between 1 and ${maxImages} images.`);
 
-    return redirect(`/app/settings`);
+    const file = form.get("designFile");
+    let uploaded: Pick<Prisma.SettingsCreateInput, "designFile" | "designFileName"> | undefined;
+    if (downloadOnly && file !== null) {
+        if (typeof file === "string" || !/\.pdf$/i.test(file.name) || !file.size || file.size > pdfLimit ||
+            await file.slice(0, 5).text() !== "%PDF-") return fieldError("designFile", pdfError);
+        const stem = file.name.split(/[\\/]/).pop()!.slice(0, -4).replace(/[^\p{L}\p{N} ._-]/gu, "_").slice(0, 120).trim();
+        uploaded = { designFile: new Uint8Array(await file.arrayBuffer()), designFileName: `${stem || "design-template"}.pdf` };
+    }
+    const keepFile = downloadOnly && !uploaded;
+    const data = { shop, productId, productVariantId: "0", designType, template, imageNum,
+        ...(downloadOnly ? uploaded : { designFile: null, designFileName: null }) };
+    if (id === "new") {
+        if (keepFile) return fieldError("designFile", pdfError);
+        const existing = await prisma.settings.findFirst({ where: { shop, productId }, select: { id: true } });
+        if (existing) return fieldError("productId", "This product already has settings.", existing.id);
+        await prisma.settings.create({ data, select: { id: true } });
+    } else {
+        const { count } = await prisma.settings.updateMany({
+            where: { id, shop, ...(keepFile ? { designType: 4, designFileName: { not: null } } : {}) }, data,
+        });
+        if (!count && keepFile) return fieldError("designFile", pdfError);
+        if (!count) throw new Response("Not found", { status: 404 });
+    }
+    return redirect("/app/settings");
 }
 
 export default function Setting() {    
-    const errors = useActionData()?.errors || {};
-    const setting = useLoaderData();           
+    const feedback = useActionData<typeof action>();
+    const errors = feedback?.errors || {};
+    const setting = useLoaderData<typeof loader>();
 
     const [formState, setFormState] = useState(setting);
-    const [value, setValue] = useState(setting.productVariantId);
-    const [variantOptions, setVariantOptions] = useState([]);
-    const [cleanFormState, setCleanFormState] = useState(setting);
-    // if( setting.id) {
-    //     let existingVariant = { value: setting.productVariantId, label: setting.productVariantName};
-    //     variantOptions.push(existingVariant);
-    // }
-    console.log("initial value", value);
-    console.log("initial variant options", variantOptions);
-    const isDirty = JSON.stringify(formState) != JSON.stringify(cleanFormState);
+    const [designFile, setDesignFile] = useState<File | null>(null);
+    const downloadOnly = Number(formState.designType) === 4;
+    const isDirty = Boolean(designFile) || JSON.stringify(formState) !== JSON.stringify(setting);
 
     const nav = useNavigation();
     const isSaving = nav.state === "submitting" && nav.formData?.get("action") !== "delete";
@@ -106,25 +156,12 @@ export default function Setting() {
           },
         });
                     
-        if (products) {
-          const { images, id, variants, title, handle } = products[0];
-        //   setValue(variants[0].id);
-        //   variants.forEach((variant) => {
-
-        //     let variantOption = {
-        //         value: variant.id,
-        //         label: variant.displayName
-        //     }
-        //     variantOptions.push(variantOption);
-        //   });             
+                if (products?.length) {
+                    const { images, id, title } = products[0];
           setFormState({
             ...formState,
             productId: id,
-            // productVariantId: value,
-            // productVariantTitle: variants[0].title,
-            // productVariants: variants,
             productTitle: title,
-            productHandle: handle,
             productAlt: images[0]?.altText,
             productImage: images[0]?.originalSrc,
           });
@@ -133,15 +170,16 @@ export default function Setting() {
 
     const submit = useSubmit();
     function handleSave() {
-        const data = {
-            productId: formState.productId || "",
-            productVariantId: value || "",                       
-            imageNum: Number(formState.imageNum) || Number(1), 
-            template: formState.template,   
-            designType: Number(formState.designType) || Number(1),        
-        };
-        setCleanFormState({ ...formState });
-        submit(data, { method: "post" });
+        const data = new FormData();
+        data.set("productId", formState.productId || "");
+        data.set("designType", String(formState.designType));
+        if (downloadOnly) {
+            if (designFile) data.set("designFile", designFile);
+        } else {
+            data.set("imageNum", String(formState.imageNum));
+            data.set("template", formState.template || "");
+        }
+        submit(data, { method: "post", encType: "multipart/form-data" });
     }   
 
     return (
@@ -161,7 +199,7 @@ export default function Setting() {
                                     Product
                                 </Text>
                                 {formState.productId && setting.id==null ? (
-                                    <Button variant="plain" onClick={selectProduct}>
+                                    <Button id="select-product" variant="plain" onClick={selectProduct}>
                                     Change product
                                     </Button>
                                 ) : null}
@@ -170,7 +208,7 @@ export default function Setting() {
                             <InlineStack blockAlign="center" gap="500">
                                 <Thumbnail
                                 source={formState.productImage || ImageIcon}
-                                alt={formState.productAlt}
+                                alt={formState.productAlt || formState.productTitle || "Product"}
                                 />
                                 <Text as="span" variant="headingMd" fontWeight="semibold">
                                 {formState.productTitle}
@@ -184,25 +222,53 @@ export default function Setting() {
                                 <Button onClick={selectProduct} id="select-product">
                                 Select product
                                 </Button>
-                                {errors.productId ? (
-                                <InlineError
-                                    message={errors.productId}
-                                    fieldID="myFieldID"
-                                />
-                                ) : null}
                             </BlockStack>
                             )}
+                            {errors.productId && <InlineError message={errors.productId} fieldID="select-product" />}
+                            {feedback?.existingId && <Link url={`/app/setting/${feedback.existingId}`}>Edit existing settings</Link>}
                             {/* [END product] */}  
                             {formState.productId ? (                          
                             <Bleed marginInlineStart="200" marginInlineEnd="200">
                                 <Divider />
                             </Bleed>
                             ): null}                            
+                            <ChoiceList
+                                title="Custom design type"
+                                choices={[
+                                    { label: "All", value: "1" },
+                                    { label: "Custom Design", value: "2" },
+                                    { label: "Upload Design", value: "3" },
+                                    { label: "Download design", value: "4" },
+                                ]}
+                                selected={[String(formState.designType)]}
+                                onChange={([designType]) => {
+                                    setFormState({ ...formState, designType });
+                                    setDesignFile(null);
+                                }}
+                                error={errors.designType}
+                            />
+                            {downloadOnly ? (
+                                <BlockStack gap="200">
+                                    <label htmlFor="designFile">Design template (PDF)</label>
+                                    <input id="designFile" type="file" accept=".pdf,application/pdf"
+                                        aria-invalid={Boolean(errors.designFile)}
+                                        aria-describedby={errors.designFile ? "design-file-help designFileError" : "design-file-help"}
+                                        onChange={event => setDesignFile(event.currentTarget.files?.[0] ?? null)} />
+                                    <Text as="p" id="design-file-help" variant="bodyMd" tone="subdued">
+                                        {setting.designFileName ? `Current file: ${setting.designFileName}. ` : ""}Maximum 10 MiB.
+                                    </Text>
+                                    {errors.designFile && <InlineError fieldID="designFile" message={errors.designFile} />}
+                                </BlockStack>
+                            ) : (<>
                             <InlineStack gap="500" align="space-between" blockAlign="start">
                                 <TextField
                                     label="No. of Custom Images"
                                     type="number"                                    
-                                    value={formState.imageNum}
+                                    autoComplete="off"
+                                    min={1}
+                                    max={maxImages}
+                                    value={String(formState.imageNum)}
+                                    error={errors.imageNum}
                                     onChange={(num) => 
                                         setFormState({
                                             ...formState,
@@ -219,9 +285,9 @@ export default function Setting() {
                                     { label: "Round", value: "circle" },
                                     { label: "Heart", value: "heart" },
                                     { label: "Square",value: "square"},
-                                    { label: "Rectangle",value: "rect"},
+                                    { label: "Rectangle",value: "rectangle"},
                                     ]}
-                                    selected={[formState.template]}
+                                    selected={formState.template ? [formState.template] : []}
                                     onChange={(template) =>
                                     setFormState({
                                         ...formState,
@@ -232,24 +298,7 @@ export default function Setting() {
                                 />                               
                             </InlineStack>
 
-                             <InlineStack gap="500" align="space-between" blockAlign="start">
-                                <ChoiceList
-                                    title="Custom design type"
-                                    choices={[
-                                    { label: "All", value: "1" },
-                                    { label: "Custom Design", value: "2" },
-                                    { label: "Upload Design",value: "3"},
-                                    ]}
-                                    selected={[formState.designType ? String(formState.designType) : "1"]}
-                                    onChange={(designType) =>
-                                    setFormState({
-                                        ...formState,
-                                        designType: designType[0],
-                                    })
-                                    }
-                                    error={errors.designType}
-                                />                               
-                            </InlineStack>
+                            </>)}
                         </BlockStack>
                     </Card>
                 </Layout.Section>

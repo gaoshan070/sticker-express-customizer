@@ -49,9 +49,14 @@ model Order {
   id            String    @id @default(auto()) @map("_id") @db.ObjectId
   shop          String
   orderId       String
+  shopifyOrderId String?
   images        String
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+
+model OrderReceipt {
+  id String @id @map("_id")
 }
 
 model Settings {
@@ -62,5 +67,7 @@ model Settings {
   imageNum            Int      @default(1)
   template            String?
   designType          Int      @default(1)
+  designFileName      String?
+  designFile          Bytes?
   createdAt           DateTime @default(now())
 }

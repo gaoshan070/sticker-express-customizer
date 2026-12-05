@@ -1,188 +1,88 @@
-// import type { ActionFunctionArgs } from "@remix-run/node";
-// import {
-//   json,
-//   unstable_composeUploadHandlers as composeUploadHandlers,
-//   unstable_createFileUploadHandler as createFileUploadHandler,
-//   unstable_createMemoryUploadHandler as createMemoryUploadHandler,
-//   unstable_parseMultipartFormData as parseMultipartFormData,
-// } from "@remix-run/node";
-
-// export const action = async ({ request }: ActionFunctionArgs) => {
-//   const uploadHandler = composeUploadHandlers(
-//     createFileUploadHandler({
-//       directory: "public/uploads"      
-//     }),
-//     createMemoryUploadHandler(),
-//   );
-//   const formData = await parseMultipartFormData(request, uploadHandler);
-//   const images = formData.getAll("imgs");
-//   const shop = formData.get("shop");
-//   // const imagePath = "/apps/api/uploads/";
-//   console.log("get "+ images.length + " images ");
-//   console.log("starting uploading ..... in upload method");
-//   for(let i=0;i<images.length;i++) {
-//     console.log(i + " pic is :" + images[i]);
-//   }
-  
-//   if (!images || typeof images === "string") {
-//     return json({ error: "something wrong", imgNames: null }, {status: 500});
-//   }
-//   const imageNames = images.map((image, index) => {
-//     const imageName = image.name; 
-//     return imageName;
-//   })
-  
-//   //Save image urls to database.
-//   return json({ error: null, imgNames: imageNames, code: 200 }, {status: 200});  
-// };
 import type { ActionFunctionArgs } from "@remix-run/node";
 import {
   json,
-  unstable_composeUploadHandlers as composeUploadHandlers,
+  unstable_createFileUploadHandler as createFileUploadHandler,
   unstable_createMemoryUploadHandler as createMemoryUploadHandler,
   unstable_parseMultipartFormData as parseMultipartFormData,
-  writeAsyncIterableToWritable
 } from "@remix-run/node";
-import { promises as fs,
-  createWriteStream
- } from "fs";
-import path from "path";
+import { randomUUID } from "node:crypto";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+import { authenticate } from "../shopify.server";
+import { maxImages } from "../utils/artwork-limits.json";
+import { getProductSettingByFront } from "../utils/settings.server";
 
-// 自定义文件上传处理器
-const customUploadHandler = async ({ name, data, filename }) => {
-  // 只处理文件字段
-  if (!filename) {
-    return undefined;
-  }
-
-  // 创建上传目录
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
-  try {
-    await fs.access(uploadsDir);
-  } catch {
-    await fs.mkdir(uploadsDir, { recursive: true });
-  }
-
-  // 根据字段名决定存储目录
-  let targetDir = uploadsDir;
-
-
-  // 生成唯一文件名
-  const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
-  const ext = path.extname(filename);
-  const newFilename = `${name}-${uniqueSuffix}${ext}`;
-  const filePath = path.join(targetDir, newFilename);
-
-  // 修复：使用 createWriteStream 创建正确的可写流
-  return new Promise((resolve, reject) => {
-    const writeStream = createWriteStream(filePath);
-    
-    writeStream.on("finish", async () => {
-      try {
-        // 获取文件信息
-        const stats = await fs.stat(filePath);
-        
-        resolve(JSON.stringify({
-          fieldname: name,
-          originalname: filename,
-          filename: newFilename,
-          path: filePath,
-          size: stats.size,
-          uploadTime: new Date().toISOString()
-        }));
-      } catch (error) {
-        reject(error);
-      }
-    });
-    
-    writeStream.on("error", (error) => {
-      reject(error);
-    });
-    
-    // 使用 writeAsyncIterableToWritable 写入数据
-    writeAsyncIterableToWritable(data, writeStream).catch(reject);
-  });
-};
-
-// 组合上传处理器
-const uploadHandler = composeUploadHandlers(
-  customUploadHandler,
-  createMemoryUploadHandler(),
-);
+const EXT = new Map([
+  ["image/jpeg", ".jpg"],
+  ["image/png", ".png"],
+  ["application/pdf", ".pdf"],
+]);
+const IMAGE_FIELD = /^(?:original|cropped)_(0|[1-9]\d?)$/;
+const directory = "public/uploads";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
+  const { session } = await authenticate.public.appProxy(request);
+  const { searchParams } = new URL(request.url);
+  const productId = searchParams.get("productId");
+  const productVariantId = searchParams.get("productVariantId");
+  if (!productId || !/^gid:\/\/shopify\/Product\/\d+$/.test(productId)) {
+    return json({ error: "A product is required", imgNames: null }, { status: 400 });
+  }
+  if (productVariantId !== null && !/^gid:\/\/shopify\/ProductVariant\/\d+$/.test(productVariantId)) {
+    return json({ error: "Invalid product variant", imgNames: null }, { status: 400 });
+  }
+  const setting = session && await getProductSettingByFront(session.shop, productId, productVariantId);
+  if (!setting || ![1, 2, 3].includes(setting.designType)) {
+    return json({ error: "This product does not accept uploads", imgNames: null }, { status: 403 });
+  }
+
+  const imageLimit = Math.min(setting.imageNum, maxImages);
+  const stored = new Map<string, string>();
+  const writeFile = createFileUploadHandler({
+    directory, maxPartSize: 20 * 1024 * 1024,
+    file: ({ name, contentType }) => {
+      const filename = `${name}-${randomUUID()}${EXT.get(contentType)}`;
+      stored.set(name, filename);
+      return filename;
+    },
+  });
+  const readText = createMemoryUploadHandler({ maxPartSize: 16 * 1024 });
+
   try {
-    // 解析 multipart form data
-    const formData = await parseMultipartFormData(request, uploadHandler);
-
-    // 收集处理结果
-    const results = {
-      success: true,
-      message: "Files uploaded successfully",
-      data: {
-        files: [],
-        metadata: {},
-        totalImages: 0,
-        customerMessage: "",
-        uploadTime: new Date().toISOString()
+    const formData = await parseMultipartFormData(request, async part => {
+      const { name, filename, contentType } = part;
+      if (!filename) {
+        if (name === "totalImages" || name === "customerMessage") return readText(part);
+        return;
       }
-    };
-
-    // 处理上传的文件和元数据
-    for (const [key, value] of formData.entries()) {
-      if (key.startsWith("metadata_")) {
-        // 处理元数据
-        const index = key.split("_")[1];
-        try {
-          results.data.metadata[index] = JSON.parse(value as string);
-        } catch (error) {
-          console.error(`Failed to parse metadata ${key}:`, error);
-          results.data.metadata[index] = value;
-        }
-      } else if (key.startsWith("original_") || key.startsWith("cropped_")) {
-        // 处理文件
-        try {
-          const fileInfo = JSON.parse(value as string);
-          results.data.files.push(fileInfo);
-        } catch (error) {
-          console.error(`Failed to parse file info for ${key}:`, error);
-        }
-      } else if (key === "totalImages") {
-        results.data.totalImages = parseInt(value as string) || 0;
-      } else if (key === "uploadTime") {
-        results.data.uploadTime = value as string;
-      } else if (key === "customerMessage") {
-        results.data.customerMessage = value as string;
-      }else if (key === "shop") {
-        // 处理店铺信息
-        results.data.shop = value as string;
+      const index = IMAGE_FIELD.exec(name)?.[1];
+      const valid = name === "original_pdf"
+        ? stored.size === 0 && contentType === "application/pdf"
+        : index !== undefined && Number(index) < imageLimit && !stored.has("original_pdf") &&
+          (contentType === "image/png" || contentType === "image/jpeg");
+      if (!valid || stored.has(name)) throw new Error("Unexpected artwork file");
+      const file = await writeFile(part);
+      if (!file || typeof file === "string" || !file.size) throw new Error("Empty artwork file");
+      stored.set(name, file.name);
+    });
+    if (stored.has("original_pdf")) {
+      if (formData.has("totalImages")) throw new Error("Expected image pairs, not a PDF");
+    } else {
+      const count = Number(formData.get("totalImages"));
+      if (formData.getAll("totalImages").length !== 1 || !Number.isSafeInteger(count) || count < 1 ||
+          count > imageLimit || stored.size !== count * 2) throw new Error("Incomplete artwork batch");
+      for (let index = 0; index < count; index++) {
+        if (!stored.has(`original_${index}`) || !stored.has(`cropped_${index}`)) throw new Error("Missing artwork pair");
       }
     }
-
-    console.log("Upload completed:", {
-      totalFiles: results.data.files.length,
-      totalMetadata: Object.keys(results.data.metadata).length,
-      customerMessage: results.data.customerMessage,
-      shop: results.data.shop
+    return json({
+      error: null,
+      imgNames: [...stored.values()],
+      data: { customerMessage: formData.get("customerMessage") ?? "" },
     });
-
-    // 提取图片名称用于返回
-    const imageNames = results.data.files.map(file => file.filename);
-    console.log("image names "+ imageNames);
-    // 返回成功响应
-    return json({ 
-      error: null, 
-      imgNames: imageNames,       
-      code: 200,
-      data: results.data 
-    }, { status: 200 });
-    
   } catch (error) {
-    console.error("Upload error:", error);
-    
-    return json({ 
-      error: "上传失败: " + (error instanceof Error ? error.message : "未知错误"), 
-      imgNames: null 
-    }, { status: 500 });
+    await Promise.all([...stored.values()].map(filename => rm(join(directory, filename), { force: true })));
+    console.error("Upload failed:", error instanceof Error ? error.message : error);
+    return json({ error: "Upload failed", imgNames: null }, { status: 400 });
   }
 };

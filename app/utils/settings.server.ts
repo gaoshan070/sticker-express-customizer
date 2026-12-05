@@ -1,5 +1,8 @@
 import { log } from 'node:console';
 import  prisma from '../db.server';
+import { maxImages } from './artwork-limits.json';
+
+const omitFile = { designFile: true } as const;
 
 export async function getProductSettingByFront(shop, productId, productVariantId) {    
   console.log("product id is " + productId + ", variant id is " + productVariantId)
@@ -23,12 +26,13 @@ export async function getProductSettingByFront(shop, productId, productVariantId
   //   return setting;
   // }
   const setting = await prisma.settings.findFirst({
+      omit: omitFile,
       where: {
           shop: shop,
           productId: productId            
       }
     });
-    return setting; 
+    return setting && { ...setting, imageNum: Math.max(1, Math.min(setting.imageNum, maxImages)) };
   
 }
 
@@ -53,6 +57,7 @@ export async function getProductSetting(shop, productId, productVariantId, graph
     //   return setting;
     // }
     const setting = await prisma.settings.findFirst({
+      omit: omitFile,
         where: {
             shop: shop,
             productId: productId            
@@ -62,39 +67,9 @@ export async function getProductSetting(shop, productId, productVariantId, graph
     
 }
 
-export const createSetting = async (shop: string, productId: string, 
-                        productVariantId: string,imageNum: number, template: string, designType:number) => {  
-  await prisma.settings.create({
-    data: {      
-      shop,
-      productId,
-      productVariantId,      
-      imageNum,
-      template,  
-      designType,
-    },
-  })
-}
-
-export const updateSetting = async (id:string, shop: string, productId: string, 
-  productVariantId: string, imageNum: number, template: string, designType:number) => {
-  console.log("updating setting id:", id);
-  console.log("updating type :", designType);
-  await prisma.settings.update({
-    where: {id: id },
-    data: {      
-      shop,
-      productId,
-      productVariantId,
-      imageNum,
-      template,
-      designType,
-    }    
-  })
-}
-
 export async function getAll(shop, graphql,page=0, pageSize=1) {
     const settings = await prisma.settings.findMany({
+        omit: omitFile,
         where: { shop: shop },
         orderBy: {id: "desc"}, 
         skip: page,
@@ -118,10 +93,9 @@ export async function count(shop) {
   return count;
 }
 
-export async function getSettingById(id, graphql) {
-    const setting = await prisma.settings.findUnique({
-        where: {id : id}
-    });
+export async function getSettingById(id, shop, graphql) {
+  const setting = await prisma.settings.findFirst({ where: { id, shop }, omit: omitFile });
+    if (!setting) throw new Response("Not found", { status: 404 });
     let newSetting = await supplementSetting(setting, graphql);
     return newSetting;
     // return supplementVariantSetting(newSetting, graphql);    

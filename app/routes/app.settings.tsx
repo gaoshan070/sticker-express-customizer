@@ -53,7 +53,7 @@ const SettingTable = ( { settings }) => {
             { title: "Thumbnail"},
             { title: "Product" },
             // { title: "Variant" },
-            { title: "Image Number"},
+            { title: "Customisation" },
             { title: "Date created" },
             { title: "Action" },            
         ]}
@@ -85,7 +85,7 @@ const SettingTableRow = ({ setting }) => {
           {setting.productVariantName}
         </IndexTable.Cell>            */}
         <IndexTable.Cell>
-          {setting.imageNum}
+          {setting.designType === 4 ? "Download design (PDF)" : `${setting.imageNum} custom image${setting.imageNum === 1 ? "" : "s"}`}
         </IndexTable.Cell> 
         <IndexTable.Cell>
           {new Date(setting.createdAt).toDateString()}

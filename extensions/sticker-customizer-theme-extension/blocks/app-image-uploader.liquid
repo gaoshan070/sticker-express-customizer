@@ -1,8 +1,25 @@
 <script src="{{ 'image-uploader.js' | asset_url }}" defer></script>
-<image-uploader>  
-  <input type="hidden" id="product-info" data-product-id="{{ product.id }}"/>
-  <button id="openModalUBtn" class="button button--solid button--product">Upload Design</button>
-  <button id="openModalBtn" class="button button--solid button--product">Upload & Edit Design</button>
+{%- assign artwork_product = section.settings.product | default: closest.product | default: product -%}
+{%- assign artwork_variant = artwork_product.selected_or_first_available_variant -%}
+<image-uploader data-product-id="{{ artwork_product.id }}" data-variant-ids="{{ artwork_product.variants | map: 'id' | join: ',' }}
+  data-selected-variant-id="{% if artwork_variant.available %}{{ artwork_variant.id }} {% endif %}">
+  <button type="button" data-pdf-editor class="button button--solid button--product" hidden>Upload Design</button>
+  <button type="button" data-image-editor class="button button--solid button--product" hidden>Upload & Edit Design</button>
+  <div data-download-design hidden>
+    <a data-download-link class="button button--solid button--product" download hidden>Download design</a>
+    <p data-unavailable hidden>The design template is currently unavailable.</p>
+    <p>Edit the template on your device. Email your finished design to customer support, or call to arrange delivery.</p>
+    {% assign support_phone = block.settings.support_phone | default: shop.phone | default: shop.address.phone | strip %}
+    {% assign support_email = block.settings.support_email | default: shop.email | strip %}
+    <div class="design-support-contacts">
+      {% if support_phone != blank %}
+        <a href="tel:{{ support_phone | remove: ' ' | remove: '(' | remove: ')' | escape }}">Call {{ support_phone | escape }}</a>
+      {% endif %}
+      {% if support_email != blank %}
+        <a href="mailto:{{ support_email | escape }}">Email {{ support_email | escape }}</a>
+      {% endif %}
+    </div>
+  </div>
 </image-uploader> 
 {% schema %}
 {
@@ -11,6 +28,9 @@
     "stylesheet": "image-uploader.css",
     "javascript": "jquery.min.js",
     "templates": ["product"],
-    "settings": []
+    "settings": [
+      { "type": "text", "id": "support_phone", "label": "Customer support phone", "info": "Defaults to the shop phone number." },
+      { "type": "text", "id": "support_email", "label": "Customer support email", "info": "Defaults to the shop email address." }
+    ]
 }
 {% endschema %}

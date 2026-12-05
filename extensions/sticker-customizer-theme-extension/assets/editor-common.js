@@ -23,13 +23,59 @@
     }, 5000);
 }
 
+let activeArtworkProduct = defaultArtworkfProduct();
+
+if (!activeArtworkProduct && document.readyState !== 'complete') {
+    document.addEventListener('DOMContentLoaded', () => {
+        activeArtworkProduct ??= defaultArtworkfProduct();
+    }, { once: true });
+}
+
+function defaultArtworkfProduct() {
+    const pageId = window.ShopifyAnalytics?.meta?.product?.id;
+    const blocks = Array.from(document.querySelectorAll('image-uploader[data-product-id]')).filter(block => pageId == null || block.dataset.productId === String(pageId));
+    return blocks.length ===1 ? artworkProductFor(blocks[0]) : null;
+}
+
+function artworkProductFor(block) {
+    const productId = block?.dataset.productId;
+    if (!/^\d+$/.test(productId) || typeof resolveArtworkVariant !== 'function') return null;
+    const variantId = resolveArtworkVariant(block);
+    console.log('Resolved variantId:', variantId, 'for productId:', productId);
+    if (!variantId) return null;
+    const query = new URLSearchParams({ productId: `gid://shopify/Product/${productId}`,
+        productVariantId: `gid://shopify/ProductVariant/${variantId}` }).toString();
+    return { variantId, query };
+}
+
+function selectArtworkProduct(trigger) {
+    activeArtworkProduct = artworkProductFor(trigger.closest('image-uploader'));
+    console.log('Selected artwork product:', activeArtworkProduct);
+    if (!activeArtworkProduct) showNotification('Choose a product variant before opening the editor.', 'error');
+    return activeArtworkProduct;
+}
+
+function completeArtworkReceipt(names, fileType, imageCount) {
+    if (!Array.isArray(names)) return false;
+    const fields = new Set(names.map(name => typeof name === 'string' ? name.split('-', 1)[0] : null));
+    if (fileType === 'pdf') return names.length === 1 && fields.has('original_pdf');
+    if (!Number.isSafeInteger(imageCount) || imageCount < 1 || names.length !== 2 * imageCount) return false;
+    for (let index = 0; index < imageCount; index++) {
+        if (!fields.has(`original_${index}`) || !fields.has(`cropped_${index}`)) return false;
+    }
+    return true;
+}
+
 function uploadFile(formData, fileType) {
+    const product = activeArtworkProduct;
+    if (!product) return;
     // Upload using jQuery AJAX     
     const uploadProgress = document.getElementById('uploadProgress');
     const progressFill = document.getElementById('progressFill');
     const progressText = document.getElementById('progressText');
     const cartForm = document.getElementById("cartForm");	
-    const url = "/apps/api/upload";
+    const url = `/apps/api/upload?${product.query}`;
+    const imageCount = Number(formData.get('totalImages'));
 
     // Show progress bar
     uploadProgress.style.display = 'block';
@@ -56,6 +102,12 @@ function uploadFile(formData, fileType) {
             return xhr;
         },
         success: function(response) {
+            if (activeArtworkProduct !== product) return;
+            if (response?.error || !completeArtworkReceipt(response?.imgNames, fileType, imageCount)) {
+                progressText.textContent = 'Upload incomplete.';
+                showNotification('Not all artwork was uploaded. Please retry.', 'error');
+                return;
+            }
             progressFill.style.width = '100%';
             progressText.textContent = 'Upload complete!';
             showNotification('All files uploaded to server successfully!', 'success');
@@ -65,14 +117,11 @@ function uploadFile(formData, fileType) {
                 uploadProgress.style.display = 'none';
             }, 3000);
             
-            console.log('Server response:', response);            
-            if (fileType == 'pdf') {                                
-                $("#customer-message").val(response.data.customerMessage);
-                $("#custom-pdf").val(response.imgNames);
-            } else {                    
-                console.log("upload images", response.imgNames);
-                $("#custom-images").val(response.imgNames);                
-            }
+            const pdf = fileType === 'pdf';
+            $("#productVariantId").val(product.variantId);
+            $("#customer-message").val(pdf ? response.data?.customerMessage ?? '' : '');
+            $("#custom-pdf").val(pdf ? response.imgNames[0] : '');
+            $("#custom-images").val(pdf ? '' : response.imgNames.join(','));
             cartForm.submit();
         },
         error: function(xhr, status, error) {

@@ -21,7 +21,7 @@ import pkg from 'file-saver';
 
 const {saveAs} = pkg
 export const loader = async ({request, params}) => {
-    const { admin } = await authenticate.admin(request);
+    const { admin, session } = await authenticate.admin(request);
 
     if (!admin) {
         return json({error: "Invalid request"}, {status: 400})
@@ -32,7 +32,7 @@ export const loader = async ({request, params}) => {
         return json({error: "order id is invalid"}, {status: 400})
     }
 
-    return json(await getOrderById(params.id));;
+    return json(await getOrderById(params.id, session.shop));
 }
 
 

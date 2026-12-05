@@ -39,7 +39,7 @@ if (host === "localhost") {
 
 export default defineConfig({
   server: {
-    allowedHosts: [host, 'sticker-express-customizer.fly.dev','corn-buys-couples-cashiers.trycloudflare.com'],
+    allowedHosts: [host, 'sticker-express-customizer.fly.dev', 'victorian-reporter-expects-bright.trycloudflare.com'],
     cors: {
       preflightContinue: true,
     },

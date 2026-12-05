@@ -266,6 +266,10 @@ document.addEventListener('DOMContentLoaded', function() {
             showNotification('Please upload at least one image before uploading to server.', 'warning');
             return;
         }
+        if (images.length > MAX_IMAGES) {
+            showNotification(`This product accepts up to ${MAX_IMAGES} images. Remove the extra images before saving.`, 'error');
+            return;
+        }
         
         // Check if all images have been edited
         const uneditedImages = images.filter(img => !img.edited);
@@ -675,6 +679,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // Apply crop - ensure screenshot matches main canvas
     function applyCrop() {
         if (currentImageIndex < 0) return;
+        if (!shapeParams[currentShape]) {
+            showNotification('This product has no sticker shape set up yet. Please contact the store.', 'error');
+            return;
+        }
         
         const currentImage = images[currentImageIndex];
         
@@ -826,6 +834,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const closeBtn = document.getElementById('closeBtn');
     function closeDrawer() {
+        activeArtworkProduct = null;
         const modal = document.getElementById('customizer-drawer');
         modal.style.visibility = 'hidden';
         modal.style.opacity = 0;   
@@ -852,72 +861,49 @@ document.addEventListener('DOMContentLoaded', function() {
         closeDrawer();
     });
 
-    const openModalButton = document.getElementById('openModalBtn');
-    const openModalUButton = document.getElementById('openModalUBtn');
     const modal = document.getElementById('customizer-drawer');
     const imageEditorToolBar = document.getElementById('imageEditorToolBar');
     const imageEditorContent = document.getElementById('imageEditorContent');
     const pdfEditor = document.getElementById('pdfEditor');    
 
-    openModalUButton.addEventListener('click', function () {    
-      document.querySelectorAll('.pdf-instruction').forEach(el => {
-            el.style.display = 'block';
-            el.style.visibility = 'visible';
-            el.style.opacity = '1';
-            el.removeAttribute('hidden');
-      });      
-      modal.style.visibility = 'visible';
-      modal.style.opacity = 1;
-      pdfEditor.style.display = 'block';
-      savePdfBtn.style.display = "block";
-      
-      const urlParams = new URLSearchParams(window.location.search);
-      const variant = urlParams.get('variant');
-      if (variant != null && variant !== '') {
-        // store plain variant id in the hidden input (matching existing code)
-        $("#productVariantId").val(variant);
-      }
-    });
-
-    openModalButton.addEventListener('click', function () {
-        console.log("open custom design modal event");
-        document.querySelectorAll('.image-instruction').forEach(el => {
-            el.style.display = 'block';
-            el.style.visibility = 'visible';
-            el.style.opacity = '1';
-            el.removeAttribute('hidden');
-        });
-        saveBtn.style.display = "block";
-        const shopifyProductVariantPrefix = "gid://shopify/ProductVariant/";
-        let productVariantId = shopifyProductVariantPrefix + $("#productVariantId").val();
-        var queryString = window.location.search;        
-        var urlParams = new URLSearchParams(queryString);
-        var variant = urlParams.get('variant');
-        if (variant != null && variant !== '') {
-          productVariantId = shopifyProductVariantPrefix + variant;
-          $("#productVariantId").val(variant);
-        }
+    document.addEventListener('click', function (event) {
+                const trigger = event.target.closest?.('image-uploader [data-image-editor], image-uploader [data-pdf-editor]');
+        if (!trigger) return;
+                closeDrawer();
+                const product = selectArtworkProduct(trigger);
+                if (!product) return;
+                const pdf = trigger.hasAttribute('data-pdf-editor');
+                const unavailable = () => {
+                        if (activeArtworkProduct !== product) return;
+                        activeArtworkProduct = null;
+                        showNotification('Could not load design settings for this product. Please try again.', 'error');
+                };
         
         $.ajax({
-          url: "/apps/api/settings?productId="+shopifyProductId+"&productVariantId="+productVariantId,
-          type: "GET",		    
-          dataType: "JSON",
-          cache: false,
-          processData: false, 
-          contentType: false,
-          success: function(data) {                   
-            if (data.code == 200 && data.setting !== null) {
-              MAX_IMAGES = data.setting.imageNum; 
-              currentShape = data.setting.template;
-            }                       
-          },
-          error: function(request, status, error) {
-              console.log("failed to get customize setting", error);
-          }
+                        url: '/apps/api/settings?' + product.query, dataType: 'json', cache: false,
+                        success: ({ code, setting }) => {
+                                if (activeArtworkProduct !== product) return;
+                                if (code !== 200 || !(pdf ? [1, 3] : [1, 2]).includes(setting?.designType)) return unavailable();
+                                if (pdf) {
+                                        pdfEditor.style.display = 'block';
+                                        savePdfBtn.style.display = 'block';
+                                } else {
+                                        MAX_IMAGES = setting.imageNum;
+                                        currentShape = setting.template === 'rect' ? 'rectangle' : setting.template;
+                                        imageEditorToolBar.style.display = 'block';
+                                        imageEditorContent.style.display = 'block';
+                                        saveBtn.style.display = 'block';
+                                }
+                                document.querySelectorAll(pdf ? '.pdf-instruction' : '.image-instruction').forEach(el => {
+                                        el.style.display = 'block';
+                                        el.style.visibility = 'visible';
+                                        el.style.opacity = '1';
+                                        el.removeAttribute('hidden');
+                                });
+                                modal.style.visibility = 'visible';
+                                modal.style.opacity = 1;
+                        },
+                        error: unavailable,
         });
-        modal.style.visibility = 'visible';
-        modal.style.opacity = 1;
-        imageEditorToolBar.style.display = 'block';
-        imageEditorContent.style.display = 'block';
     });
 });

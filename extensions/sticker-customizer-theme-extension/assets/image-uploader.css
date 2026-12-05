@@ -6,11 +6,23 @@ image-uploader #upload_modal {
     visibility: hidden;
 }
 
-#openModalUBtn {
-    display: none;
+image-uploader [hidden] {
+    display: none !important;
 }
 
-#openModalBtn {
-    display: none;
+.design-support-contacts {
+    --contact-gap: 1rem;
+    --contact-target: 2.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--contact-gap);
+}
+
+.design-support-contacts a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--contact-target);
+    overflow-wrap: anywhere;
+    max-width: 100%;
 }
 

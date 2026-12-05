@@ -1,13 +1,12 @@
 import { json } from "@remix-run/node";
 import type { LoaderFunctionArgs } from "@remix-run/node";
-// import { authenticate } from "~/shopify.server";
+import { authenticate } from "../shopify.server";
 import { getProductSettingByFront } from "../utils/settings.server";
 
 export const loader = async ({
     request
 }: LoaderFunctionArgs) => {
-    // handle "GET" request 
-    // const { admin } = await authenticate.public(request);   
+    await authenticate.public.appProxy(request);
     const url = new URL(request.url);
     const shop = url.searchParams.get("shop");
     const productId = url.searchParams.get("productId");
