@@ -40,8 +40,8 @@ function defaultArtworkfProduct() {
 function artworkProductFor(block) {
     const productId = block?.dataset.productId;
     if (!/^\d+$/.test(productId) || typeof resolveArtworkVariant !== 'function') return null;
-    const variantId = resolveArtworkVariant(block);
-    console.log('Resolved variantId:', variantId, 'for productId:', productId);
+    const variantId = resolveArtworkVariant(block);  
+    console.log('artworkProductFor', { productId, variantId });  
     if (!variantId) return null;
     const query = new URLSearchParams({ productId: `gid://shopify/Product/${productId}`,
         productVariantId: `gid://shopify/ProductVariant/${variantId}` }).toString();
@@ -49,8 +49,7 @@ function artworkProductFor(block) {
 }
 
 function selectArtworkProduct(trigger) {
-    activeArtworkProduct = artworkProductFor(trigger.closest('image-uploader'));
-    console.log('Selected artwork product:', activeArtworkProduct);
+    activeArtworkProduct = artworkProductFor(trigger.closest('image-uploader'));    
     if (!activeArtworkProduct) showNotification('Choose a product variant before opening the editor.', 'error');
     return activeArtworkProduct;
 }

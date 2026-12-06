@@ -1,0 +1,87 @@
+sticker-cart-artwork { display: block; }
+sticker-cart-artwork:empty { display: none; }
+
+.sticker-cart-files,
+.sticker-cart-gallery {
+	--art-unit: 4px;
+	--art-gap: calc(2 * var(--art-unit));
+	--art-target: calc(11 * var(--art-unit));
+	--art-thumb: calc(14 * var(--art-unit));
+	--art-border: color-mix(in srgb, currentColor 24%, transparent);
+	--art-focus: currentColor;
+}
+
+.sticker-cart-files {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--art-gap);
+	margin-block-start: var(--art-gap);
+	overflow-wrap: anywhere;
+}
+.sticker-cart-files > strong { flex-basis: 100%; }
+.sticker-cart-files a {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: var(--art-target);
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+.sticker-cart-files img {
+	display: block;
+	box-sizing: border-box;
+	inline-size: var(--art-thumb);
+	block-size: var(--art-thumb);
+	object-fit: contain;
+	border: 1px solid var(--art-border);
+	border-radius: var(--art-unit);
+}
+.sticker-cart-files a:hover { text-decoration-thickness: 2px; }
+.sticker-cart-files a:hover img,
+.sticker-cart-files a:active img { border-color: currentColor; }
+.sticker-cart-files a:focus-visible,
+.sticker-cart-gallery button:focus-visible {
+	outline: 2px solid var(--art-focus);
+	outline-offset: 2px;
+}
+
+.sticker-cart-gallery {
+	box-sizing: border-box;
+	max-inline-size: 94vw;
+	max-block-size: 94dvh;
+	padding: var(--art-gap);
+	border: 1px solid var(--art-border);
+	border-radius: var(--art-gap);
+	color: CanvasText;
+	background: Canvas;
+	font: inherit;
+}
+.sticker-cart-gallery::backdrop { background: color-mix(in srgb, black 68%, transparent); }
+.sticker-cart-gallery > img {
+	display: block;
+	margin-inline: auto;
+	max-inline-size: 100%;
+	max-block-size: 65dvh;
+	object-fit: contain;
+}
+.sticker-cart-gallery form { margin: 0; text-align: end; }
+.sticker-cart-gallery__nav:not([hidden]) {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--art-gap);
+}
+.sticker-cart-gallery button {
+	inline-size: var(--art-target);
+	block-size: var(--art-target);
+	border: 1px solid transparent;
+	border-radius: var(--art-unit);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 1.25em;
+	cursor: pointer;
+}
+.sticker-cart-gallery button:hover { border-color: var(--art-border); }
+.sticker-cart-gallery button:active { border-color: currentColor; }

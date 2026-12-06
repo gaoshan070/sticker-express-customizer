@@ -7,78 +7,75 @@ import {
   Button,
   Text,
   Image,
-  Divider,
+  Link,
 } from '@shopify/ui-extensions-react/admin';
-import { getOrderInfo, getShopInfo } from './utils';
+import { getOrderInfo } from './utils';
 
-
-// The target used here must match the target used in the extension's toml file (./shopify.extension.toml)
 const TARGET = 'admin.order-details.action.render';
+const pdf = /\.pdf$/i;
+const image = /\.(?:png|jpe?g|gif|webp|avif)$/i;
+
+type OrderLine = {id: string; name: string; customAttributes: {key: string; value: string | null}[]};
+type Artwork = {shop: string; lines: {id: string; name: string; files: string[]}[]};
+
+function filesForLine({id, name, customAttributes}: OrderLine) {
+  const files = new Set<string>();
+  for (const {key, value} of customAttributes) {
+    const images = key === '_custom-images' || key === 'custom-images';
+    if ((!images && key !== '_custom-pdf' && key !== 'custom-pdf') || !value) continue;
+    for (const entry of value.split(',')) {
+      const file = entry.trim();
+      if (/[/\\:?#%]/.test(file) || Array.from(file).some(char => char.charCodeAt(0) < 32) || !(pdf.test(file) || (images && image.test(file)))) continue;
+      files.add(file);
+    }
+  }
+  return {id, name, files: Array.from(files)};
+}
 
 export default reactExtension(TARGET, () => <App />);
 
 function App() {
-  // The useApi hook provides access to several useful APIs like i18n, close, and data.
-  const {extension: {target}, i18n, close, data} = useApi(TARGET);     
-  // const [orderInfo, setOrderInfo] = useState(null);
-    
-  const [customImages, setCustomImages] = useState([]);  
-  const [shopDomain, setShopDomain] = useState('');
-  const [orderInfo, setOrderInfo] = useState();
-  // Use direct API calls to fetch data from Shopify.
-  // See https://shopify.dev/docs/api/admin-graphql for more information about Shopify's GraphQL API  
+  const {i18n, close, data} = useApi(TARGET);
+  const orderId = data.selected[0]?.id;
+  const [artwork, setArtwork] = useState<Artwork | null>();
+
   useEffect(() => {
-    (async function getOrder() {
-            
-      const orderData = await getOrderInfo(data.selected[0].id);   
-      const shopInfo = await getShopInfo();       
-      setShopDomain(shopInfo.data.shop.myshopifyDomain);     
-      setOrderInfo(orderData.data.order);
-      const lineItems = orderData.data.order.lineItems.nodes;         
-      
-      if (lineItems.length > 0) {
-        for (let i=0;i<lineItems.length; i++) {
-          let item = lineItems[i];      
-          let customAttributes = item.customAttributes;          
-          if (customAttributes.length > 0) {
-            for (let j=0;j<customAttributes.length;j++) {
-              let attribute = customAttributes[j];              
-              if (attribute.key.includes('custom-images')) {                                
-                let valueArg = attribute.value.split(",");
-                setCustomImages([...customImages, ...valueArg]);
-              }
-            }
-          }
-        }
-      }                              
-      
-    })();
-  }, []);
+    if (!orderId) {
+      setArtwork(null);
+      return;
+    }
+    let active = true;
+    setArtwork(undefined);
+    getOrderInfo(orderId).then(({shop, lines}) => {
+      if (!active) return;
+      if (typeof shop !== 'string' || !/^[a-z0-9-]+\.myshopify\.com$/i.test(shop)) {
+        setArtwork(null);
+        return;
+      }
+      setArtwork({shop, lines: lines.map(filesForLine).filter(line => line.files.length > 0)});
+    }).catch(() => { if (active) setArtwork(null); });
+    return () => { active = false; };
+  }, [orderId]);
   
 
   return (
-    // The AdminAction component provides an API for setting the title and actions of the Action extension wrapper.
-    <AdminAction      
-      primaryAction={
-        <Button
-          onPress={() => {
-            console.log('closing');
-            close();
-          }}
-        >
-          Close
-        </Button>
-      }
-    >
+    <AdminAction primaryAction={<Button onPress={close}>{i18n.translate('close')}</Button>}>
       <BlockStack>
-        {/* Set the translation values for each supported language in the locales directory */}
-        {/* <Text fontWeight="bold">{i18n.translate('welcome', {target})}</Text> */}
-        {/* <Text>Current order: {orderInfo.name}</Text> */}
-        <Divider />
-        <Text>Custom Images</Text>                      
-        {customImages.map((image, index) => (            
-            <Image key={index} source={`https://${shopDomain}/apps/api/uploads/${image}`} />            
-        ))}        
+        {artwork === undefined && <Text>{i18n.translate('loading')}</Text>}
+        {artwork === null && <Text>{i18n.translate('unavailable')}</Text>}
+        {artwork?.lines.length === 0 && <Text>{i18n.translate('empty')}</Text>}
+        {artwork?.lines.map(line => (
+          <BlockStack key={line.id}>
+            <Text fontWeight="bold">{line.name}</Text>
+            {line.files.map((file, index) => {
+              const base = `https://${artwork.shop}/apps/api/uploads/`;
+              const filename = encodeURIComponent(file);
+              return pdf.test(file)
+                ? <Link key={file} href={`${base}download/${filename}?lineItemId=${encodeURIComponent(line.id)}`} target="_blank">{i18n.translate('downloadPdf')}</Link>
+                : <Image key={file} source={`${base}${filename}`} alt={i18n.translate('imageAlt', {item: line.name, number: index + 1})} />;
+            })}
+          </BlockStack>
+        ))}
       </BlockStack>
     </AdminAction>
   );

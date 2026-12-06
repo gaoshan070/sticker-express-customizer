@@ -2,7 +2,7 @@
 
 client_id = "3a8cef4cbe02016afeaab78f56d186cf"
 name = "ts-test-app"
-application_url = "https://victorian-reporter-expects-bright.trycloudflare.com/"
+application_url = "https://mustang-uniprotkb-derived-interaction.trycloudflare.com/"
 embedded = true
 
 [webhooks]
@@ -26,9 +26,9 @@ scopes = "read_orders,read_products,read_script_tags,write_cart_transforms,write
 
 [auth]
 redirect_urls = [
-  "https://victorian-reporter-expects-bright.trycloudflare.com/auth/callback",
-  "https://victorian-reporter-expects-bright.trycloudflare.com/auth/shopify/callback",
-  "https://victorian-reporter-expects-bright.trycloudflare.com/api/auth/callback"
+  "https://mustang-uniprotkb-derived-interaction.trycloudflare.com/auth/callback",
+  "https://mustang-uniprotkb-derived-interaction.trycloudflare.com/auth/shopify/callback",
+  "https://mustang-uniprotkb-derived-interaction.trycloudflare.com/api/auth/callback"
 ]
 
 [app_proxy]

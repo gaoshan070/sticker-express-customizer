@@ -1,4 +1,4 @@
-function resolveProductVariantId(block, initialiseFields = false) {
+function resolveArtworkVariant(block, initialiseFields = false) {
     const { productId, variantIds, selectedVariantId } = block.dataset;
     const variants = (variantIds || '').split(',').filter(id => /^\d+$/.test(id));
     const selector = 'form[action*="/cart/add"]';
@@ -11,7 +11,7 @@ function resolveProductVariantId(block, initialiseFields = false) {
         const variant = form.elements.namedItem('id')?.value;
         return owner ? owner === productId : variants.includes(variant) || (variant === '' && localForms?.length > 0);    
     });
-    const purchaseForms = forms.filter(form => form.elements.namedItem('add') || form.querySelectorAll('[type="submit"], button:not([type])'));
+    const purchaseForms = forms.filter(form => form.elements.namedItem('add') || form.querySelectorAll('[type="submit"], button:not([type])').length);
     const candidates = purchaseForms.length ? purchaseForms : forms;
     const selected = new Set(candidates.map(form => form.elements.namedItem('id')?.value).filter(value => /^\d+$/.test(value)));
     if (selected.size) return selected.size === 1 ? selected.values().next().value : null;
@@ -36,6 +36,7 @@ function resolveProductVariantId(block, initialiseFields = false) {
 document.querySelectorAll('image-uploader[data-product-id]').forEach(block => {
     if (block.dataset.initialised) return;
     block.dataset.initialised = 'true';
+    resolveArtworkVariant(block, true);
     const productId = block.dataset.productId;
     $.ajax({
         url: '/apps/api/settings?productId=' + encodeURIComponent('gid://shopify/Product/' + productId),
@@ -53,14 +54,16 @@ document.querySelectorAll('image-uploader[data-product-id]').forEach(block => {
             });
             block.querySelector('[data-image-editor]').hidden = ![1, 2].includes(setting.designType);
             block.querySelector('[data-pdf-editor]').hidden = ![1, 3].includes(setting.designType);
-            if (setting.designType !== 4) return;
-            const link = block.querySelector('[data-download-link]');
+            if (setting.designType !== 4) return;            
+            const button = block.querySelector('[data-download-button]');
             const available = Boolean(setting.id && setting.designFileName);
             if (available) {
+                const link = block.querySelector('[data-download-link]');
                 link.href = '/apps/api/design-template/' + encodeURIComponent(setting.id);
                 link.download = setting.designFileName;
-            }
-            link.hidden = !available;
+                button.onclick = () => { link.click(); };
+            }            
+            button.hidden = !available;
             block.querySelector('[data-unavailable]').hidden = available;
             block.querySelector('[data-download-design]').hidden = false;
         },

@@ -1,4 +1,9 @@
 {
-  "name": "custom-images-action-extension",
-  "welcome": "Bienvenue dans l'extension {{target}}!"
+  "name": "Fichiers de la commande",
+  "close": "Fermer",
+  "loading": "Chargement des fichiers...",
+  "unavailable": "Impossible de charger les fichiers de cette commande.",
+  "empty": "Aucun fichier fourni pour cette commande.",
+  "downloadPdf": "T\u00e9l\u00e9charger le PDF",
+  "imageAlt": "Visuel {{number}} pour {{item}}"
 }

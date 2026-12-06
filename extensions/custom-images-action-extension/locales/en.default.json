@@ -1,4 +1,9 @@
 {
-  "name": "custom-images-action-extension",
-  "welcome": "Welcome to the {{target}} extension!"
+  "name": "Order artwork",
+  "close": "Close",
+  "loading": "Loading artwork...",
+  "unavailable": "Could not load artwork for this order.",
+  "empty": "No artwork was uploaded for this order.",
+  "downloadPdf": "Download uploaded PDF",
+  "imageAlt": "Artwork {{number}} for {{item}}"
 }

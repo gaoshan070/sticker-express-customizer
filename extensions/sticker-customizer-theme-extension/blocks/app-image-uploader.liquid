@@ -1,12 +1,13 @@
 <script src="{{ 'image-uploader.js' | asset_url }}" defer></script>
 {%- assign artwork_product = section.settings.product | default: closest.product | default: product -%}
 {%- assign artwork_variant = artwork_product.selected_or_first_available_variant -%}
-<image-uploader data-product-id="{{ artwork_product.id }}" data-variant-ids="{{ artwork_product.variants | map: 'id' | join: ',' }}
-  data-selected-variant-id="{% if artwork_variant.available %}{{ artwork_variant.id }} {% endif %}">
+<image-uploader data-product-id="{{ artwork_product.id }}" data-variant-ids="{{ artwork_product.variants | map: 'id' | join: ',' }}"
+  data-selected-variant-id="{% if artwork_variant.available %}{{ artwork_variant.id }}{% endif %}">
   <button type="button" data-pdf-editor class="button button--solid button--product" hidden>Upload Design</button>
   <button type="button" data-image-editor class="button button--solid button--product" hidden>Upload & Edit Design</button>
+  <button type="button" data-download-button class="button button--solid button--product" hidden>Download Design</button>
   <div data-download-design hidden>
-    <a data-download-link class="button button--solid button--product" download hidden>Download design</a>
+    <a data-download-link download hidden></a>
     <p data-unavailable hidden>The design template is currently unavailable.</p>
     <p>Edit the template on your device. Email your finished design to customer support, or call to arrange delivery.</p>
     {% assign support_phone = block.settings.support_phone | default: shop.phone | default: shop.address.phone | strip %}

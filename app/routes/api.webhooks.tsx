@@ -14,7 +14,6 @@ export const action = async ({ request }) => {
 
   switch (topic) {
     case "ORDERS_CREATE": {
-      console.log("ORDERS_CREATE webhook received for shop:", shop, "payload:", payload);
       const images = (payload.line_items as any[])
         .flatMap((item) => item.properties ?? [])
         .filter((p) => (p.name === "_custom-images" || p.name === "_custom-pdf") && p.value)
@@ -24,7 +23,7 @@ export const action = async ({ request }) => {
         const shopifyOrderId = /^gid:\/\/shopify\/Order\/([1-9]\d*)$/.exec(payload.admin_graphql_api_id)?.[1] ??
           (typeof payload.id === 'string' || Number.isSafeInteger(payload.id) ? String(payload.id) : '');
         if (!/^[1-9]\d*$/.test(shopifyOrderId)) {
-          return json({error: 'MIssing Shopify order ID'}, {status: 400});
+          return json({error: 'Missing Shopify order ID'}, {status: 400});
         }
         if (!prisma.orderReceipt) {
           throw new Error('The running Prisma client is missing OrderReceipt.');
@@ -48,6 +47,6 @@ export const action = async ({ request }) => {
       
       throw new Response("Unhandled webhook topic", { status: 404 });      
   }  
- 
-  return json({msg: "Recieve order creation event", code: 200}, {status: 200});
+  console.log(`Webhook received: ${topic} for shop ${shop}`);
+  return json({msg: "Receive order creation event", code: 200}, {status: 200});
 };
