@@ -2,10 +2,18 @@
 {%- assign artwork_product = section.settings.product | default: closest.product | default: product -%}
 {%- assign artwork_variant = artwork_product.selected_or_first_available_variant -%}
 <image-uploader data-product-id="{{ artwork_product.id }}" data-variant-ids="{{ artwork_product.variants | map: 'id' | join: ',' }}"
+  data-available-variant-ids="{{ artwork_product.variants | where: 'available', true | map: 'id' | join: ','}}"
   data-selected-variant-id="{% if artwork_variant.available %}{{ artwork_variant.id }}{% endif %}">
   <button type="button" data-pdf-editor class="button button--solid button--product" hidden>Upload Design</button>
   <button type="button" data-image-editor class="button button--solid button--product" hidden>Upload & Edit Design</button>
   <button type="button" data-download-button class="button button--solid button--product" hidden>Download Design</button>
+  <button type="button" data-download-add-to-cart class="button button--solid button--product" hidden>Add to Cart</button>
+  <template data-download-cart-template>
+    <form method="post" action="{{ routes.cart_add_url }}" data-download-cart-form hidden>
+      <input type="hidden" name="id">
+      <input type="hidden" name="quantity" value="{{ artwork_variant.quantity_rule.min | default: 1}}">
+    </form>
+  </template>
   <div data-download-design hidden>
     <a data-download-link download hidden></a>
     <p data-unavailable hidden>The design template is currently unavailable.</p>
